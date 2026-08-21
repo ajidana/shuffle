@@ -92,6 +92,15 @@
     color: var(--text-muted);
     transition: all .35s ease;
     position: relative;
+    cursor: pointer;
+    user-select: none;
+  }
+  .player-badge:hover:not(.done):not(.active){
+    border-color: var(--text-muted);
+    color: var(--text-primary);
+  }
+  .player-badge.locked{
+    cursor: default;
   }
   .player-badge .dot{
     width:8px; height:8px; border-radius:50%;
@@ -120,12 +129,23 @@
   }
   .status-line b{ color: var(--text-primary); }
 
+  .hint-line{
+    text-align:center;
+    font-size: 11px;
+    color: var(--text-faint);
+    font-family:'JetBrains Mono', monospace;
+    margin-bottom: 22px;
+    margin-top: -14px;
+  }
+  .hint-line.hidden{ visibility:hidden; }
+
   /* ---------- Grid ---------- */
   .grid{
     display:grid;
     grid-template-columns: repeat(5, 1fr);
     grid-template-rows: repeat(2, 1fr);
     gap: 12px;
+    margin-top: 22px;
     margin-bottom: 26px;
   }
   @media (max-width: 560px){
@@ -367,10 +387,6 @@
     <div id="resultsList">
       <div class="results-empty" id="resultsEmpty">Belum ada hasil. Mulai dengan menekan SHUFFLE.</div>
     </div>
-  </div>
-
-  <div class="footer-note">10 slot · 5× ME-431 · 5× ME-371 · setiap slot = probabilitas independen</div>
-</div>
 
 <script>
 (function(){
@@ -396,6 +412,7 @@
   const resultsList = document.getElementById('resultsList');
   const resultsEmpty = document.getElementById('resultsEmpty');
   const badges = [document.getElementById('badge0'), document.getElementById('badge1')];
+  const hintLine = document.getElementById('hintLine');
 
   function shuffleArray(arr){
     const a = arr.slice();
@@ -453,15 +470,29 @@
   }
 
   function updateBadges(){
+    const canSwitch = !isRolling && assignments.length === 0;
     badges.forEach((el, idx) => {
-      el.classList.remove('active', 'done');
+      el.classList.remove('active', 'done', 'locked');
       const done = assignments.some(a => a.player === idx);
       if(done){
         el.classList.add('done');
       } else if(idx === currentPlayer && assignments.length < 2){
         el.classList.add('active');
       }
+      if(!canSwitch) el.classList.add('locked');
     });
+    if(hintLine){
+      hintLine.classList.toggle('hidden', !canSwitch);
+    }
+  }
+
+  function selectStartingPlayer(idx){
+    if(isRolling || assignments.length > 0) return; // hanya boleh sebelum ada shuffle pertama
+    if(idx === currentPlayer) return;
+    currentPlayer = idx;
+    updateStatus();
+    updateBadges();
+    updateShuffleButton();
   }
 
   function updateShuffleButton(){
@@ -493,7 +524,18 @@
   }
 
   function getAvailableIndices(){
-    return slots.map((s,i) => s.available ? i : -1).filter(i => i !== -1);
+    const baseAvailable = slots
+      .map((s,i) => s.available ? i : -1)
+      .filter(i => i !== -1);
+
+    // Setelah pemain pertama mendapat satu tipe laptop, pemain kedua
+    // dijamin mendapat tipe yang berbeda (bukan tipe yang sama lagi).
+    if(assignments.length === 1){
+      const takenType = assignments[0].laptop.type;
+      const opposite = baseAvailable.filter(i => slots[i].laptop.type !== takenType);
+      if(opposite.length > 0) return opposite;
+    }
+    return baseAvailable;
   }
 
   function launchConfetti(color){
@@ -622,6 +664,7 @@
 
   shuffleBtn.addEventListener('click', doShuffle);
   resetBtn.addEventListener('click', initGame);
+  badges.forEach((el, idx) => el.addEventListener('click', () => selectStartingPlayer(idx)));
 
   window.addEventListener('resize', () => {
     const canvas = document.getElementById('confetti');
