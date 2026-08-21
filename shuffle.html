@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laptop Shuffle 🎲</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B0F1A;
+    --bg-elevated: #121826;
+    --card-face: #1B2333;
+    --card-face-hover: #212B40;
+    --border: #2A3448;
+    --text-primary: #F5F7FB;
+    --text-muted: #8792A6;
+    --text-faint: #4E5A72;
+
+    --rhafa: #4C8CFF;
+    --rhafa-glow: rgba(76,140,255,0.35);
+    --apri: #FF5DA2;
+    --apri-glow: rgba(255,93,162,0.35);
+
+    --lap-a: #3ADCA9;   /* ME-431 */
+    --lap-a-glow: rgba(58,220,169,0.35);
+    --lap-b: #FFB443;   /* ME-371 */
+    --lap-b-glow: rgba(255,180,67,0.35);
+
+    --danger: #FF5C5C;
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --radius-sm: 8px;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(76,140,255,0.10), transparent 45%),
+      radial-gradient(circle at 85% 10%, rgba(255,93,162,0.08), transparent 40%),
+      var(--bg);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding: 28px 16px 60px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app{ width:100%; max-width: 760px; }
+
+  /* ---------- Header ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 26px;
+  }
+  .brand{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size: 22px;
+    letter-spacing: 0.2px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .brand .logo-box{
+    width:38px; height:38px;
+    display:flex; align-items:center; justify-content:center;
+    background: var(--bg-elevated);
+    border:1px solid var(--border);
+    border-radius: 10px;
+    font-size: 18px;
+  }
+  .players{ display:flex; gap:10px; }
+  .player-badge{
+    display:flex; align-items:center; gap:7px;
+    padding: 8px 14px 8px 10px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size: 14px;
+    color: var(--text-muted);
+    transition: all .35s ease;
+    position: relative;
+  }
+  .player-badge .dot{
+    width:8px; height:8px; border-radius:50%;
+    background: var(--text-faint);
+    transition: all .35s ease;
+  }
+  .player-badge.active{
+    color: var(--text-primary);
+    border-color: currentColor;
+  }
+  .player-badge[data-player="0"].active{ color: var(--rhafa); box-shadow: 0 0 0 3px var(--rhafa-glow); }
+  .player-badge[data-player="1"].active{ color: var(--apri); box-shadow: 0 0 0 3px var(--apri-glow); }
+  .player-badge.active .dot{ background: currentColor; box-shadow: 0 0 8px currentColor; }
+  .player-badge.done{ opacity: 0.55; }
+  .player-badge.done .dot{ background: var(--lap-a); }
+
+  /* ---------- Status line ---------- */
+  .status-line{
+    text-align:center;
+    font-family:'Space Grotesk', sans-serif;
+    font-size: 15px;
+    color: var(--text-muted);
+    margin-bottom: 22px;
+    min-height: 20px;
+    transition: color .3s ease;
+  }
+  .status-line b{ color: var(--text-primary); }
+
+  /* ---------- Grid ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 26px;
+  }
+  @media (max-width: 560px){
+    .grid{ grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(5,1fr); }
+  }
+
+  .card{
+    aspect-ratio: 4 / 5;
+    perspective: 900px;
+    cursor: default;
+  }
+  .card-inner{
+    position:relative;
+    width:100%; height:100%;
+    transform-style: preserve-3d;
+    transition: transform .55s cubic-bezier(.2,.8,.2,1);
+  }
+  .card.flipped .card-inner{ transform: rotateY(180deg); }
+
+  .card-face{
+    position:absolute; inset:0;
+    border-radius: var(--radius-md);
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    gap:6px;
+    backface-visibility: hidden;
+    border: 1px solid var(--border);
+  }
+  .card-front{
+    background: var(--card-face);
+  }
+  .card-front .qmark{ font-size: 22px; opacity:.55; }
+  .card-front .label{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--text-faint);
+  }
+  .card-front .slot-no{
+    position:absolute;
+    top:6px; left:9px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--text-faint);
+  }
+
+  .card-back{
+    transform: rotateY(180deg);
+    background: var(--card-face);
+    color: var(--text-primary);
+    padding: 6px;
+  }
+  .card-back .id{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size: 13px;
+    letter-spacing: .5px;
+  }
+  .card-back .claimed-tag{
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    font-family:'Space Grotesk', sans-serif;
+  }
+  .card-back .owner{
+    margin-top: 4px;
+    font-size: 10px;
+    font-weight:600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-family:'Space Grotesk', sans-serif;
+  }
+
+  .card.type-a .card-back{ border-color: var(--lap-a); box-shadow: 0 0 22px -6px var(--lap-a-glow); }
+  .card.type-a .card-back .id{ color: var(--lap-a); }
+  .card.type-b .card-back{ border-color: var(--lap-b); box-shadow: 0 0 22px -6px var(--lap-b-glow); }
+  .card.type-b .card-back .id{ color: var(--lap-b); }
+
+  .card.owner-0 .owner{ background: var(--rhafa-glow); color: var(--rhafa); }
+  .card.owner-1 .owner{ background: var(--apri-glow); color: var(--apri); }
+
+  .card.rolling .card-front{
+    border-color: var(--text-primary);
+    animation: pulseCard .18s ease-in-out infinite alternate;
+  }
+  @keyframes pulseCard{
+    from{ transform: scale(1); }
+    to{ transform: scale(0.95); box-shadow: 0 0 18px -2px rgba(245,247,251,0.3); }
+  }
+
+  .card.winner .card-inner{ animation: winPop .5s ease .55s; }
+  @keyframes winPop{
+    0%{ transform: rotateY(180deg) scale(1); }
+    35%{ transform: rotateY(180deg) scale(1.12); }
+    100%{ transform: rotateY(180deg) scale(1); }
+  }
+
+  /* ---------- Controls ---------- */
+  .controls{
+    display:flex;
+    justify-content:center;
+    gap: 12px;
+    margin-bottom: 26px;
+    flex-wrap: wrap;
+  }
+  button{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    border-radius: 999px;
+    border: none;
+    padding: 13px 28px;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease, opacity .2s ease;
+  }
+  button:active{ transform: scale(0.96); }
+
+  #shuffleBtn{
+    background: linear-gradient(135deg, var(--rhafa), #7A5CFF);
+    color: #fff;
+    box-shadow: 0 8px 24px -8px rgba(76,140,255,0.55);
+  }
+  #shuffleBtn[data-player="1"]{
+    background: linear-gradient(135deg, var(--apri), #FF8A5C);
+    box-shadow: 0 8px 24px -8px rgba(255,93,162,0.55);
+  }
+  #shuffleBtn:disabled{
+    opacity: 0.4;
+    cursor: not-allowed;
+    box-shadow:none;
+  }
+
+  #resetBtn{
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  #resetBtn:hover{ color: var(--text-primary); border-color: var(--text-muted); }
+
+  /* ---------- Results ---------- */
+  .results{
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    display:flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .results-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .result-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 12px 14px;
+    background: var(--card-face);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    opacity: 0;
+    transform: translateY(6px);
+    animation: rowIn .4s ease forwards;
+  }
+  @keyframes rowIn{ to{ opacity:1; transform: translateY(0); } }
+  .result-row .who{
+    display:flex; align-items:center; gap:8px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size: 14px;
+  }
+  .result-row .who .avatar-dot{ width:8px; height:8px; border-radius:50%; }
+  .result-row[data-player="0"] .avatar-dot{ background: var(--rhafa); }
+  .result-row[data-player="1"] .avatar-dot{ background: var(--apri); }
+  .result-row .got{
+    font-family:'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .result-row[data-type="a"] .got{ background: var(--lap-a-glow); color: var(--lap-a); }
+  .result-row[data-type="b"] .got{ background: var(--lap-b-glow); color: var(--lap-b); }
+
+  .results-empty{
+    color: var(--text-faint);
+    font-size: 13px;
+    text-align:center;
+    padding: 6px 0 2px;
+  }
+
+  canvas#confetti{
+    position: fixed; inset:0;
+    pointer-events:none;
+    z-index: 50;
+  }
+
+  .footer-note{
+    text-align:center;
+    color: var(--text-faint);
+    font-size: 11px;
+    margin-top: 22px;
+    font-family:'JetBrains Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti"></canvas>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <span class="logo-box">💻</span>
+      Laptop Shuffle
+    </div>
+    <div class="players">
+      <div class="player-badge" data-player="0" id="badge0"><span class="dot"></span>👤 Rhafa</div>
+      <div class="player-badge" data-player="1" id="badge1"><span class="dot"></span>👤 Apri</div>
+    </div>
+  </div>
+
+  <div class="status-line" id="statusLine">Giliran <b>Rhafa</b> — tekan SHUFFLE untuk mengundi</div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="controls">
+    <button id="shuffleBtn" data-player="0">🎲 SHUFFLE</button>
+    <button id="resetBtn">🔄 RESET GAME</button>
+  </div>
+
+  <div class="results" id="results">
+    <div class="results-title">Hasil Undian</div>
+    <div id="resultsList">
+      <div class="results-empty" id="resultsEmpty">Belum ada hasil. Mulai dengan menekan SHUFFLE.</div>
+    </div>
+  </div>
+
+  <div class="footer-note">10 slot · 5× ME-431 · 5× ME-371 · setiap slot = probabilitas independen</div>
+</div>
+
+<script>
+(function(){
+  const TOTAL_SLOTS = 10;
+  const LAPTOP_POOL = [
+    ...Array(5).fill({ id: 'ME-431', type: 'a' }),
+    ...Array(5).fill({ id: 'ME-371', type: 'b' }),
+  ];
+  const PLAYERS = [
+    { name: 'Rhafa', key: 0 },
+    { name: 'Apri',  key: 1 },
+  ];
+
+  let slots = [];        // { laptop: {id,type}, available: bool }
+  let currentPlayer = 0; // index into PLAYERS
+  let isRolling = false;
+  let assignments = [];  // { player, laptop }
+
+  const gridEl = document.getElementById('grid');
+  const shuffleBtn = document.getElementById('shuffleBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const statusEl = document.getElementById('statusLine');
+  const resultsList = document.getElementById('resultsList');
+  const resultsEmpty = document.getElementById('resultsEmpty');
+  const badges = [document.getElementById('badge0'), document.getElementById('badge1')];
+
+  function shuffleArray(arr){
+    const a = arr.slice();
+    for(let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function initGame(){
+    const assigned = shuffleArray(LAPTOP_POOL);
+    slots = assigned.map(laptop => ({ laptop, available: true }));
+    currentPlayer = 0;
+    isRolling = false;
+    assignments = [];
+    renderGrid();
+    renderResults();
+    updateStatus();
+    updateBadges();
+    updateShuffleButton();
+  }
+
+  function renderGrid(){
+    gridEl.innerHTML = '';
+    slots.forEach((slot, i) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.id = 'card-' + i;
+      card.innerHTML = `
+        <div class="card-inner">
+          <div class="card-face card-front">
+            <span class="slot-no">#${String(i+1).padStart(2,'0')}</span>
+            <span class="qmark">❓</span>
+            <span class="label">LAPTOP</span>
+          </div>
+          <div class="card-face card-back">
+            <span class="id"></span>
+            <span class="claimed-tag">CLAIMED</span>
+            <span class="owner"></span>
+          </div>
+        </div>
+      `;
+      gridEl.appendChild(card);
+    });
+  }
+
+  function updateStatus(){
+    if(assignments.length >= 2){
+      statusEl.innerHTML = `🎉 Semua pemain sudah mendapatkan laptop. Tekan <b>RESET</b> untuk mengundi ulang.`;
+      return;
+    }
+    const p = PLAYERS[currentPlayer];
+    statusEl.innerHTML = `Giliran <b>${p.name}</b> — tekan SHUFFLE untuk mengundi`;
+  }
+
+  function updateBadges(){
+    badges.forEach((el, idx) => {
+      el.classList.remove('active', 'done');
+      const done = assignments.some(a => a.player === idx);
+      if(done){
+        el.classList.add('done');
+      } else if(idx === currentPlayer && assignments.length < 2){
+        el.classList.add('active');
+      }
+    });
+  }
+
+  function updateShuffleButton(){
+    const finished = assignments.length >= 2;
+    shuffleBtn.disabled = finished || isRolling;
+    shuffleBtn.dataset.player = currentPlayer;
+    shuffleBtn.textContent = finished ? '✅ SELESAI' : '🎲 SHUFFLE';
+  }
+
+  function renderResults(){
+    resultsList.querySelectorAll('.result-row').forEach(r => r.remove());
+    if(assignments.length === 0){
+      resultsEmpty.style.display = 'block';
+      return;
+    }
+    resultsEmpty.style.display = 'none';
+    assignments.forEach(a => {
+      const p = PLAYERS[a.player];
+      const row = document.createElement('div');
+      row.className = 'result-row';
+      row.dataset.player = a.player;
+      row.dataset.type = a.laptop.type;
+      row.innerHTML = `
+        <div class="who"><span class="avatar-dot"></span>👤 ${p.name}</div>
+        <div class="got">${a.laptop.id}</div>
+      `;
+      resultsList.appendChild(row);
+    });
+  }
+
+  function getAvailableIndices(){
+    return slots.map((s,i) => s.available ? i : -1).filter(i => i !== -1);
+  }
+
+  function launchConfetti(color){
+    const canvas = document.getElementById('confetti');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const colors = [color, '#F5F7FB', '#8792A6'];
+    const pieces = Array.from({length: 90}, () => ({
+      x: canvas.width/2 + (Math.random()-0.5) * 120,
+      y: canvas.height * 0.35,
+      vx: (Math.random()-0.5) * 9,
+      vy: -Math.random()*7 - 4,
+      size: Math.random()*6 + 4,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      rot: Math.random()*360,
+      vr: (Math.random()-0.5)*14,
+      life: 0,
+    }));
+    let frame = 0;
+    function tick(){
+      frame++;
+      ctx.clearRect(0,0,canvas.width, canvas.height);
+      let alive = false;
+      pieces.forEach(p => {
+        p.vy += 0.18;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        p.life++;
+        if(p.y < canvas.height + 20) alive = true;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot * Math.PI/180);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, 1 - p.life/90);
+        ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.6);
+        ctx.restore();
+      });
+      if(alive && frame < 110){
+        requestAnimationFrame(tick);
+      } else {
+        ctx.clearRect(0,0,canvas.width, canvas.height);
+      }
+    }
+    tick();
+  }
+
+  function doShuffle(){
+    if(isRolling || assignments.length >= 2) return;
+    const available = getAvailableIndices();
+    if(available.length === 0) return;
+
+    isRolling = true;
+    updateShuffleButton();
+
+    // pick the true random winner up-front (uniform over available slots)
+    const finalIndex = available[Math.floor(Math.random() * available.length)];
+
+    const p = PLAYERS[currentPlayer];
+    const badgeColorVar = currentPlayer === 0 ? '--rhafa' : '--apri';
+    statusEl.innerHTML = `🎲 Mengundi untuk <b>${p.name}</b>...`;
+
+    // rolling / flicker animation across random available cards, decelerating
+    let steps = 0;
+    const maxSteps = 16;
+    let delay = 70;
+    let lastCard = null;
+
+    function step(){
+      if(lastCard) lastCard.classList.remove('rolling');
+      steps++;
+
+      let showIndex;
+      if(steps >= maxSteps){
+        showIndex = finalIndex;
+      } else {
+        showIndex = available[Math.floor(Math.random() * available.length)];
+      }
+      const cardEl = document.getElementById('card-' + showIndex);
+      cardEl.classList.add('rolling');
+      lastCard = cardEl;
+
+      if(steps >= maxSteps){
+        setTimeout(() => finishShuffle(finalIndex, cardEl), 140);
+        return;
+      }
+      delay += 8; // decelerate
+      setTimeout(step, delay);
+    }
+    step();
+  }
+
+  function finishShuffle(finalIndex, cardEl){
+    cardEl.classList.remove('rolling');
+    const slot = slots[finalIndex];
+    slot.available = false;
+
+    const p = PLAYERS[currentPlayer];
+    const idEl = cardEl.querySelector('.id');
+    const ownerEl = cardEl.querySelector('.owner');
+    idEl.textContent = slot.laptop.id;
+    ownerEl.textContent = p.name;
+
+    cardEl.classList.add('flipped', 'winner');
+    cardEl.classList.add(slot.laptop.type === 'a' ? 'type-a' : 'type-b');
+    cardEl.classList.add('owner-' + currentPlayer);
+
+    assignments.push({ player: currentPlayer, laptop: slot.laptop });
+
+    const glowColor = slot.laptop.type === 'a' ? '#3ADCA9' : '#FFB443';
+    setTimeout(() => launchConfetti(glowColor), 350);
+
+    renderResults();
+
+    setTimeout(() => {
+      isRolling = false;
+      if(assignments.length < 2){
+        currentPlayer = 1 - currentPlayer;
+      }
+      updateStatus();
+      updateBadges();
+      updateShuffleButton();
+    }, 650);
+  }
+
+  shuffleBtn.addEventListener('click', doShuffle);
+  resetBtn.addEventListener('click', initGame);
+
+  window.addEventListener('resize', () => {
+    const canvas = document.getElementById('confetti');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+
+  initGame();
+})();
+</script>
+
+</body>
+</html>
